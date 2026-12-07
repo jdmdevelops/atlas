@@ -1,0 +1,2 @@
+# atlas
+Student management platform
