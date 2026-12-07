@@ -1,5 +1,17 @@
 # Domain (MVP)
 
+## Domain model at a glance
+
+**Enrollment is the core of Atlas.** It replaces one spreadsheet row: one student in one class, with a status, payment standing, separate class and practical hour totals, dated attendance, service counts, and kit checkoffs.
+
+- **Program defines what’s required.** It holds the instruction-hour target, required counts for each named service, and the kit checklist.
+- **Class is a scheduled run of a program.** It has one named instructor, at most eight enrollments, and moves from course-work to clinics.
+- **Student is a person who can enroll over time.** Each enrollment belongs to one student and one class, so a student can take Esthetics and later Master Esthetics without mixing their records.
+
+The admin updates enrollments across classes. The student gets a read-only view of their own enrollment, organized into progress, kit, and payment standing. These are two views of the same record, not separate sources of truth.
+
+## Domain details
+
 Atlas is a system meant to be intuitive and insightful for both the admin and the student.
 
 The MVP is the record of one class and of each student in it. An enrollment holds payment standing, attendance, hours, service counts, and which kit parts have been received. The admin keeps those facts current. The student reads their own enrollment.
@@ -113,6 +125,12 @@ erDiagram
 - Attendance is one mark per enrollment per date.
 - Service progress is one count per enrollment per service target.
 - Kit receipt is one checkoff per enrollment per kit part.
+
+## What I’d build next
+
+**Walk through one real enrollment with the admin before building the progress view.** Use her current spreadsheet to answer three questions: which hours count toward the program target, which services have required counts, and what attendance marks she records by date. Don’t use the published 600 hours or the illustrative “30 facials” as progress rules until she confirms them.
+
+Then build one end-to-end slice: the admin opens a class, selects an enrollment, and updates its payment standing and a kit checkoff; the student signs in and sees those changes on their own record, with no access to another student’s enrollment. That tests the core relationship and permission boundary without depending on unresolved progress rules. Add hours, attendance, and service progress once those rules are confirmed.
 
 ## Later
 
