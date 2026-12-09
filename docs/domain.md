@@ -128,23 +128,25 @@ erDiagram
 
 ## Implementation approach
 
-Build Atlas as a Django monolith backed by PostgreSQL. Deploy one web application and one managed database. The MVP is centered on relational records, staff edits, and private student reads, so it does not need a separate frontend, API, or background worker.
+Build Atlas as a Next.js and Payload CMS monolith backed by managed PostgreSQL. Run them as one Node.js application. Use Payload Admin for staff and server-rendered Next.js pages for the student portal. Configure class records to link to their enrollments so staff can start from a class and open an enrollment without building a separate admin UI or API.
 
 | Layer | Recommendation | Why it fits Atlas |
 |---|---|---|
-| Backend and authentication | Python and Django, using Django authentication and sessions | One codebase for the domain model, migrations, staff permissions, and student sign-in. |
-| Database | Managed PostgreSQL | Foreign keys and unique constraints can enforce relationships such as one enrollment per student/class pair and one kit receipt per enrollment/kit-part pair. |
-| Staff interface | Django Admin, configured around classes and enrollments | Staff can start from a class, open an enrollment, and update payment standing and kit receipts without a custom dashboard. |
-| Student interface | Django templates and plain CSS | A small, mobile-friendly, read-only portal. Add JavaScript only when a concrete interaction requires it. |
+| Backend and authentication | TypeScript, Next.js, and Payload CMS authentication | One application for the domain model, staff admin, access control, and student sign-in. |
+| Database | Managed PostgreSQL | Foreign keys and database constraints can enforce relationships such as one enrollment per student/class pair and one kit receipt per enrollment/kit-part pair. |
+| Staff interface | Payload Admin, configured around classes and enrollments | Staff can start from a class, open an enrollment, and update payment standing and kit receipts. |
+| Student interface | Server-rendered Next.js pages and plain CSS | A small, mobile-friendly, read-only portal in the same application. Add JavaScript only when a concrete interaction requires it. |
 | Hosting | A managed platform such as Render, with a paid PostgreSQL plan that includes backups | Keeps deployment and database maintenance simple. |
 
-Build payment standing and kit receipts first. Link each student record to a sign-in account, provision student accounts through staff rather than public signup, and keep student accounts out of Django Admin. In the portal, scope every enrollment query on the server to the signed-in student. Test that a student cannot read another student's enrollment by changing a URL, and that students cannot edit records. Keep each enrollment separate so a returning student's Esthetics and Master Esthetics records never merge.
+Staff provision student accounts; there is no public signup. Link each student record to their sign-in account. Only staff can enter Payload Admin or write enrollment data. Enforce student ownership in server-side enrollment reads. When the portal reads through Payload’s Local API, pass the authenticated user and set `overrideAccess: false`; the Local API bypasses access checks by default. Keep student accounts out of Payload Admin.
+
+Keep the first release focused on staff updating payment standing and kit receipts, with students able to read only their own records. Test that a student cannot read another student's enrollment by changing a URL, and cannot write records through either the portal or Payload’s API.
 
 Implement these domain rules explicitly:
 
-- Enforce the eight-enrollment class cap within a database transaction. Lock the class row before counting existing enrollments and adding a new one, so concurrent enrollment attempts cannot exceed the limit.
-- Reject kit receipts for kit parts that do not belong to the enrollment's class program. Validate this rule in the application when creating or changing a receipt.
-- Enforce one enrollment per student/class pair and one kit receipt per enrollment/kit-part pair with database uniqueness constraints.
+- Enforce the eight-enrollment class cap within a single database transaction. Route enrollment creation through a write path that locks the class row, counts existing enrollments, and inserts the new enrollment within that same transaction, so concurrent enrollment attempts cannot exceed the limit.
+- Reject kit receipts for kit parts that do not belong to the enrollment's class program on the server when creating or changing a receipt. Do not rely only on admin-form validation.
+- Enforce one enrollment per student/class pair and one kit receipt per enrollment/kit-part pair with compound unique constraints added through database migrations.
 
 Leave progress calculations out of the first release until the admin confirms the hour, service, and attendance rules. In particular, do not turn the published 600 hours into a graduation rule.
 
