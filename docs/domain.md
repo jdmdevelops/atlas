@@ -69,10 +69,14 @@ One scheduled run of a program. It has one instructor and at most 8 enrollments.
 
 A class has a phase:
 
-- **Course-work.** The class is online and meets virtually on occasion.
+- **Course-work.** Students complete course instruction. Instruction can be in person, online, or a mix of both.
 - **Clinics.** The class is in person. Students perform services on clients.
 
 A class moves from course-work into clinics.
+
+A class can be entirely in person or hybrid. Delivery format does not determine the class phase.
+
+No new delivery-format field or phase is needed for the MVP. If scheduling requires it later, track delivery at the meeting level.
 
 ### Student
 
@@ -175,7 +179,7 @@ These can attach without changing the MVP records:
 - a read from GlossGenius that fills service counts
 - an instructor login limited to that instructor’s class
 - a dated hour log behind the two hour totals
-- the dates of virtual meetings and clinic days, beyond the class phase
+- meeting dates for course-work and clinics, and whether each course-work meeting is in person or online
 
 ## Questions
 
