@@ -126,6 +126,28 @@ erDiagram
 - Service progress is one count per enrollment per service target.
 - Kit receipt is one checkoff per enrollment per kit part.
 
+## Implementation approach
+
+Build Atlas as a Django monolith backed by PostgreSQL. Deploy one web application and one managed database. The MVP is centered on relational records, staff edits, and private student reads, so it does not need a separate frontend, API, or background worker.
+
+| Layer | Recommendation | Why it fits Atlas |
+|---|---|---|
+| Backend and authentication | Python and Django, using Django authentication and sessions | One codebase for the domain model, migrations, staff permissions, and student sign-in. |
+| Database | Managed PostgreSQL | Foreign keys and unique constraints can enforce relationships such as one enrollment per student/class pair and one kit receipt per enrollment/kit-part pair. |
+| Staff interface | Django Admin, configured around classes and enrollments | Staff can start from a class, open an enrollment, and update payment standing and kit receipts without a custom dashboard. |
+| Student interface | Django templates and plain CSS | A small, mobile-friendly, read-only portal. Add JavaScript only when a concrete interaction requires it. |
+| Hosting | A managed platform such as Render, with a paid PostgreSQL plan that includes backups | Keeps deployment and database maintenance simple. |
+
+Build payment standing and kit receipts first. Link each student record to a sign-in account, provision student accounts through staff rather than public signup, and keep student accounts out of Django Admin. In the portal, scope every enrollment query on the server to the signed-in student. Test that a student cannot read another student's enrollment by changing a URL, and that students cannot edit records. Keep each enrollment separate so a returning student's Esthetics and Master Esthetics records never merge.
+
+Implement these domain rules explicitly:
+
+- Enforce the eight-enrollment class cap within a database transaction. Lock the class row before counting existing enrollments and adding a new one, so concurrent enrollment attempts cannot exceed the limit.
+- Reject kit receipts for kit parts that do not belong to the enrollment's class program. Validate this rule in the application when creating or changing a receipt.
+- Enforce one enrollment per student/class pair and one kit receipt per enrollment/kit-part pair with database uniqueness constraints.
+
+Leave progress calculations out of the first release until the admin confirms the hour, service, and attendance rules. In particular, do not turn the published 600 hours into a graduation rule.
+
 ## What I’d build next
 
 **Walk through one real enrollment with the admin before building the progress view.** Use her current spreadsheet to answer three questions: which hours count toward the program target, which services have required counts, and what attendance marks she records by date. Don’t use the published 600 hours or the illustrative “30 facials” as progress rules until she confirms them.
